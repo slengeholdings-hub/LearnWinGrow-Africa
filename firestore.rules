@@ -1,15 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Legacy pre-registration rules are retained temporarily to avoid
-    // disrupting the existing registration flow and its four existing records.
-    // They must be replaced as part of the controlled legacy migration.
+    // Legacy pre-registration records are retained unchanged for controlled migration.
+    // Client access is disabled to prevent public reading or modification of historic PII.
+    // A trusted migration process must be implemented before legacy users are reactivated.
     match /pre_registrants/{document} {
-      allow create: if true;
-      allow get: if true;
-      allow list: if request.query.limit <= 5;
-      allow update: if true;
-      allow delete: if false;
+      allow read, write: if false;
     }
 
     // New authenticated talent profiles: each account can access only its own
