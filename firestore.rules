@@ -24,9 +24,10 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.keys().hasOnly([
           'uid', 'email', 'name', 'role', 'province', 'phone',
-          'emailVerified', 'createdAt', 'updatedAt'
+          'emailVerified', 'createdAt', 'updatedAt', 'ageRange', 'race', 'nationality', 'careerInterest', 'bio', 'qualification', 'skills', 'avatar', 'profileCompleted'
         ])
-        && request.resource.data.role in ['seeker', 'partner'];
+        && request.resource.data.role in ['seeker', 'partner']
+        && request.resource.data.emailVerified == request.auth.token.email_verified;
 
       allow get: if isOwner();
       allow list: if false;
@@ -35,8 +36,14 @@ service cloud.firestore {
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name', 'province', 'phone', 'updatedAt'
-        ]);
+          'name', 'province', 'phone', 'updatedAt', 'ageRange', 'race', 'nationality',
+          'careerInterest', 'bio', 'qualification', 'skills', 'avatar',
+          'emailVerified', 'profileCompleted'
+        ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['emailVerified'])
+          || request.resource.data.emailVerified == request.auth.token.email_verified)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['profileCompleted'])
+          || request.resource.data.profileCompleted == true);
 
       allow delete: if false;
     }
