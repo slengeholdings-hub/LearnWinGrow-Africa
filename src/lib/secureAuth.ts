@@ -1,5 +1,5 @@
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged, reload, type User } from 'firebase/auth';
+import { doc, setDoc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from './firebase';
 
 export interface TalentAccountProfile {
@@ -66,4 +66,55 @@ export async function signOutTalentAccount(): Promise<void> {
 
 export function observeTalentAuth(callback: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, callback);
+}
+
+
+export interface ExtendedTalentProfile {
+  ageRange?: string;
+  race?: string;
+  nationality?: string;
+  careerInterest?: string;
+  bio?: string;
+  qualification?: string;
+  skills?: string[];
+  avatar?: string;
+}
+
+/** Refreshes Firebase's verification state after the user follows the email link. */
+export async function refreshTalentVerification(): Promise<User | null> {
+  const user = auth.currentUser;
+  if (!user) return null;
+  await reload(user);
+  return auth.currentUser;
+}
+
+/** Saves the extended profile only after Firebase confirms the email is verified. */
+export async function completeTalentProfile(
+  user: User,
+  profile: ExtendedTalentProfile
+): Promise<void> {
+  await reload(user);
+  if (!auth.currentUser?.emailVerified) {
+    throw new Error('Please verify your email address before completing your profile.');
+  }
+  const allowedProfile = {
+    ...(profile.ageRange ? { ageRange: profile.ageRange } : {}),
+    ...(profile.race ? { race: profile.race } : {}),
+    ...(profile.nationality ? { nationality: profile.nationality } : {}),
+    ...(profile.careerInterest ? { careerInterest: profile.careerInterest } : {}),
+    ...(profile.bio ? { bio: profile.bio.trim().slice(0, 1000) } : {}),
+    ...(profile.qualification ? { qualification: profile.qualification } : {}),
+    ...(profile.skills ? { skills: profile.skills.slice(0, 5) } : {}),
+    ...(profile.avatar ? { avatar: profile.avatar } : {}),
+    emailVerified: true,
+    profileCompleted: true,
+    updatedAt: serverTimestamp()
+  };
+  await updateDoc(doc(db, 'talent_profiles', user.uid), allowedProfile);
+}
+
+/** Reads only the authenticated user's own profile. */
+export async function getTalentProfile(user: User): Promise<Record<string, unknown> | null> {
+  const snapshot = await getDoc(doc(db, 'talent_profiles', user.uid));
+  return snapshot.exists() ? snapshot.data() : null;
 }
