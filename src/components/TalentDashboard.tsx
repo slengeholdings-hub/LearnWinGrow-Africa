@@ -478,7 +478,8 @@ export default function TalentDashboard({ onNavigate, profile, userScore, testCo
                 target.raceInput.value,
                 target.nationalityInput.value
               );
-            }} className="space-y-4">\n              {profileError && <p role="alert" className="text-xs text-red-300">{profileError}</p>}
+            }} className="space-y-4">
+              {profileError && <p role="alert" className="text-xs text-red-300">{profileError}</p>}
               <div className="space-y-1">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Full Name</label>
                 <input 
