@@ -130,3 +130,22 @@ export async function requestTalentPasswordReset(email: string): Promise<void> {
   }
   await sendPasswordResetEmail(auth, normalizedEmail);
 }
+
+
+/** Updates editable basic details on the signed-in user's own profile. */
+export async function updateTalentBasicProfile(
+  user: User,
+  profile: { name: string; province: string; ageRange?: string; race?: string; nationality?: string }
+): Promise<void> {
+  if (auth.currentUser?.uid !== user.uid || !user.emailVerified) {
+    throw new Error('A verified signed-in account is required to update this profile.');
+  }
+  await updateDoc(doc(db, 'talent_profiles', user.uid), {
+    name: profile.name.trim().slice(0, 120),
+    province: profile.province,
+    ...(profile.ageRange ? { ageRange: profile.ageRange } : {}),
+    ...(profile.race ? { race: profile.race } : {}),
+    ...(profile.nationality ? { nationality: profile.nationality } : {}),
+    updatedAt: serverTimestamp()
+  });
+}
