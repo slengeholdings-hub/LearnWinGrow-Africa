@@ -9,7 +9,7 @@ import BrandHub from './components/BrandHub';
 import AdminPortal from './components/AdminPortal';
 import CareersBlog from './components/CareersBlog';
 import ComingSoonSplash from './components/ComingSoonSplash';
-import RegistrationPage from './components/RegistrationPage';
+import SecureRegistrationPage from './components/SecureRegistrationPage';
 import LwgCorporatePage from './components/LwgCorporatePage';
 
 export default function App() {
@@ -74,13 +74,7 @@ export default function App() {
       case 'lwg-corporate':
         return <LwgCorporatePage onNavigateToView={handleNavigate} />;
       case 'register':
-        return (
-          <RegistrationPage 
-            onNavigate={handleNavigate} 
-            onUnlockDeveloper={handleUnlockDeveloper}
-            isDeveloper={isDeveloper}
-          />
-        );
+        return <SecureRegistrationPage onNavigate={handleNavigate} />;
       case 'landing':
         return <LandingPage onNavigate={handleNavigate} />;
       case 'dashboard':
