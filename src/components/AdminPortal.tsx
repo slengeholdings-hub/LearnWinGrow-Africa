@@ -20,35 +20,15 @@ export default function AdminPortal({ onNavigate }: AdminPortalProps) {
   const [preRegistrants, setPreRegistrants] = useState<{ email: string; role: 'seeker' | 'partner'; timestamp: string; name?: string; province?: string; companyName?: string }[]>([]);
 
   useEffect(() => {
+    // Do not fabricate candidate identities or overwrite any locally stored records.
     try {
       const data = localStorage.getItem('pre_registrants');
-      if (data && JSON.parse(data).length > 0) {
-        setPreRegistrants(JSON.parse(data));
-      } else {
-        // Seed with realistic South African candidates so the portal starts with highly polished visuals
-        // but can be cleared/deleted fully with one click
-        const defaultSeeds: { email: string; role: 'seeker' | 'partner'; timestamp: string; name?: string; province?: string; companyName?: string; ageRange?: string; race?: string; nationality?: string }[] = [
-          { name: "Thabo Mokoena", email: "thabo.mokoena@outlook.com", role: "seeker", province: "Gauteng", ageRange: "25-29 (Developing Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-01T08:30:00.000Z" },
-          { name: "Kgomotso Ndlovu", email: "kgomotso.ndlovu@gmail.com", role: "seeker", province: "Gauteng", ageRange: "18-24 (Early Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-02T11:15:00.000Z" },
-          { name: "Sarah Smuts", email: "sarah.smuts@webmail.co.za", role: "seeker", province: "Western Cape", ageRange: "30-35 (Senior Youth)", race: "White", nationality: "South African Citizen", timestamp: "2026-07-02T14:22:00.000Z" },
-          { name: "Devashan Naidoo", email: "dev.naidoo@gmail.com", role: "seeker", province: "KwaZulu-Natal", ageRange: "25-29 (Developing Youth)", race: "Indian / Asian", nationality: "South African Citizen", timestamp: "2026-07-03T09:45:00.000Z" },
-          { name: "Chantel de Klerk", email: "chantel.dk@mweb.co.za", role: "seeker", province: "Gauteng", ageRange: "18-24 (Early Youth)", race: "Coloured", nationality: "South African Citizen", timestamp: "2026-07-03T16:10:00.000Z" },
-          { name: "Sibusiso Zulu", email: "sbu.zulu@gmail.com", role: "seeker", province: "KwaZulu-Natal", ageRange: "30-35 (Senior Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-04T10:05:00.000Z" },
-          { name: "Lerato Molefe", email: "lerato.molefe@gmail.com", role: "seeker", province: "Free State", ageRange: "25-29 (Developing Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-04T12:40:00.000Z" },
-          { name: "Esther Phiri", email: "esther.phiri@outlook.com", role: "seeker", province: "Gauteng", ageRange: "18-24 (Early Youth)", race: "Black African", nationality: "Permanent Resident", timestamp: "2026-07-04T15:30:00.000Z" },
-          { name: "Johan Pretorius", email: "johan.pretorius@absamail.co.za", role: "seeker", province: "Northern Cape", ageRange: "36-40 (Adult)", race: "White", nationality: "South African Citizen", timestamp: "2026-07-05T08:20:00.000Z" },
-          { name: "Amara Okeke", email: "amara.okeke@yahoo.com", role: "seeker", province: "Gauteng", ageRange: "25-29 (Developing Youth)", race: "Black African", nationality: "Foreign National", timestamp: "2026-07-05T13:12:00.000Z" },
-          { name: "Ndivhuwo Ramabulana", email: "ndivhuwo.ram@gmail.com", role: "seeker", province: "Limpopo", ageRange: "18-24 (Early Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-06T10:50:00.000Z" },
-          { name: "Zanele Cele", email: "zanele.cele@gmail.com", role: "seeker", province: "Eastern Cape", ageRange: "30-35 (Senior Youth)", race: "Black African", nationality: "South African Citizen", timestamp: "2026-07-06T14:15:00.000Z" },
-          { name: "Peter van der Merwe", email: "peter.vdm@gmail.com", role: "seeker", province: "Western Cape", ageRange: "25-29 (Developing Youth)", race: "White", nationality: "South African Citizen", timestamp: "2026-07-07T09:00:00.000Z" },
-          { name: "Farai Chintu", email: "farai.ch@outlook.com", role: "seeker", province: "Mpumalanga", ageRange: "18-24 (Early Youth)", race: "Black African", nationality: "Foreign National", timestamp: "2026-07-07T11:45:00.000Z" },
-          { name: "Melissa Williams", email: "melissa.w@gmail.com", role: "seeker", province: "Eastern Cape", ageRange: "25-29 (Developing Youth)", race: "Coloured", nationality: "South African Citizen", timestamp: "2026-07-08T15:20:00.000Z" }
-        ];
-        localStorage.setItem('pre_registrants', JSON.stringify(defaultSeeds));
-        setPreRegistrants(defaultSeeds);
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) setPreRegistrants(parsed);
       }
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      console.error('Unable to load locally stored pre-registration records:', error);
     }
   }, []);
 
