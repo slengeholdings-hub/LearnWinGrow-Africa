@@ -1,4 +1,4 @@
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged, reload, type User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged, reload, sendPasswordResetEmail, type User } from 'firebase/auth';
 import { doc, setDoc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from './firebase';
 
@@ -119,4 +119,14 @@ export async function completeTalentProfile(
 export async function getTalentProfile(user: User): Promise<Record<string, unknown> | null> {
   const snapshot = await getDoc(doc(db, 'talent_profiles', user.uid));
   return snapshot.exists() ? snapshot.data() : null;
+}
+
+
+/** Sends a Firebase-managed password reset email. */
+export async function requestTalentPasswordReset(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    throw new Error('Enter a valid email address to request a password reset.');
+  }
+  await sendPasswordResetEmail(auth, normalizedEmail);
 }
