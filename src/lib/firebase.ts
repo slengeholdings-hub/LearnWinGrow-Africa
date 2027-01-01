@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, limit, doc, getDoc, updateDoc } from 'firebase/firestore';
 
 // Firebase configuration from applet provisioning
@@ -18,6 +19,9 @@ const app = initializeApp(firebaseConfig);
 
 // Initialize Firestore with the specific database ID
 export const db = getFirestore(app, databaseId);
+
+// Shared Firebase Authentication instance for the existing app.
+export const auth = getAuth(app);
 
 export interface PreRegistrant {
   id?: string;
