@@ -28,6 +28,7 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
   const [ageRange, setAgeRange] = useState('18-24 (Early Youth)');
   const [race, setRace] = useState('Black African');
   const [nationality, setNationality] = useState('South African Citizen');
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,7 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
     e.preventDefault();
     if (password.length < 8) { setError('Use a password with at least 8 characters.'); return; }
     if (password !== confirmPassword) { setError('Your passwords do not match.'); return; }
+    if (!consent) { setError('Please confirm that you have read and accept the terms and privacy notice.'); return; }
     void run(async () => {
       await createTalentAccount(email, password, { name, role, province, phone });
       setMode('verify');
@@ -127,7 +129,7 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
             <div><label className={labelClass}>Password (minimum 8 characters)</label><input className={inputClass} type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></div>
             <div><label className={labelClass}>Confirm password</label><input className={inputClass} type="password" autoComplete="new-password" required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div>
           </div>
-          <p className="text-xs leading-5 text-slate-400">Your password is managed by Firebase Authentication and is not stored in your talent profile. By continuing, you agree to the platform’s terms and privacy notice.</p>
+          <label className="flex items-start gap-3 text-xs leading-5 text-slate-400"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/> I have read and accept the platform’s terms and privacy notice. I understand that my information will be used to create and manage my talent account.</label><p className="text-xs leading-5 text-slate-400">Your password is managed by Firebase Authentication and is not stored in your talent profile.</p>
           <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3.5 font-semibold hover:bg-indigo-400 disabled:opacity-60">{busy?<Loader2 className="animate-spin"/>:<User size={18}/>} Create account</button>
           <p className="text-center text-sm text-slate-400">Already registered? <button type="button" onClick={()=>{setMode('signin');setError('');setNotice('');}} className="font-semibold text-indigo-300 hover:text-white">Sign in</button></p>
         </form>}
