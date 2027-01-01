@@ -4,9 +4,12 @@ import { Award, BookOpen, Calendar, Clock, ArrowRight, Download, HelpCircle, Che
 import { AppView } from '../types';
 import { blogs } from '../data';
 import Footer from './Footer';
+import { auth } from '../lib/firebase';
+import { updateTalentBasicProfile, signOutTalentAccount } from '../lib/secureAuth';
 
 interface TalentDashboardProps {
   onNavigate: (view: AppView) => void;
+  profile: Record<string, unknown>;
   userScore: number;
   testCompleted: boolean;
   subScores: {
@@ -16,80 +19,34 @@ interface TalentDashboardProps {
   };
 }
 
-export default function TalentDashboard({ onNavigate, userScore, testCompleted, subScores }: TalentDashboardProps) {
-  const [candidateName, setCandidateName] = useState(() => {
-    const saved = localStorage.getItem('candidate_name');
-    if (saved && saved !== 'Sibongile') return saved;
-    try {
-      const data = localStorage.getItem('pre_registrants');
-      if (data) {
-        const list = JSON.parse(data);
-        const lastSeeker = [...list].reverse().find((r: any) => r.role === 'seeker');
-        if (lastSeeker && lastSeeker.name) {
-          return lastSeeker.name;
-        }
-      }
-    } catch (e) {}
-    return 'Guest Candidate';
-  });
-
-  const [province, setProvince] = useState(() => {
-    return localStorage.getItem('candidate_province') || 'Gauteng';
-  });
-  const [ageRange, setAgeRange] = useState(() => {
-    return localStorage.getItem('candidate_age_range') || '25-29 (Developing Youth)';
-  });
-  const [race, setRace] = useState(() => {
-    return localStorage.getItem('candidate_race') || 'Black African';
-  });
-  const [nationality, setNationality] = useState(() => {
-    return localStorage.getItem('candidate_nationality') || 'South African Citizen';
-  });
+export default function TalentDashboard({ onNavigate, profile, userScore, testCompleted, subScores }: TalentDashboardProps) {
+  const [candidateName, setCandidateName] = useState(String(profile.name || 'Talent Member'));
+  const [province, setProvince] = useState(String(profile.province || 'Not specified'));
+  const [ageRange, setAgeRange] = useState(String(profile.ageRange || 'Not specified'));
+  const [race, setRace] = useState(String(profile.race || 'Not specified'));
+  const [nationality, setNationality] = useState(String(profile.nationality || 'Not specified'));
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
-  const handleSaveProfile = (newName: string, newProvince: string, newAgeRange: string, newRace: string, newNationality: string) => {
-    setCandidateName(newName);
-    setProvince(newProvince);
-    setAgeRange(newAgeRange);
-    setRace(newRace);
-    setNationality(newNationality);
-
-    localStorage.setItem('candidate_name', newName);
-    localStorage.setItem('candidate_province', newProvince);
-    localStorage.setItem('candidate_age_range', newAgeRange);
-    localStorage.setItem('candidate_race', newRace);
-    localStorage.setItem('candidate_nationality', newNationality);
-
-    // Save/update this candidate in pre_registrants so the admin statistics immediately update!
+  const handleSaveProfile = async (newName: string, newProvince: string, newAgeRange: string, newRace: string, newNationality: string) => {
+    const user = auth.currentUser;
+    if (!user) { setProfileError('Your session has expired. Please sign in again.'); return; }
+    setProfileSaving(true);
+    setProfileError('');
     try {
-      const existing = localStorage.getItem('pre_registrants');
-      const list = existing ? JSON.parse(existing) : [];
-      
-      const email = localStorage.getItem('candidate_email') || `talent.seeker@careersavalanche.co.za`;
-      const itemIndex = list.findIndex((r: any) => r.email === email || (r.role === 'seeker' && r.name === candidateName));
-      
-      const updatedEntry = {
-        email,
-        role: 'seeker' as const,
-        name: newName,
-        province: newProvince,
-        ageRange: newAgeRange,
-        race: newRace,
-        nationality: newNationality,
-        timestamp: new Date().toISOString()
-      };
-
-      if (itemIndex > -1) {
-        list[itemIndex] = updatedEntry;
-      } else {
-        list.push(updatedEntry);
-      }
-      localStorage.setItem('pre_registrants', JSON.stringify(list));
-    } catch (err) {
-      console.error(err);
+      await updateTalentBasicProfile(user, { name: newName, province: newProvince, ageRange: newAgeRange, race: newRace, nationality: newNationality });
+      setCandidateName(newName);
+      setProvince(newProvince);
+      setAgeRange(newAgeRange);
+      setRace(newRace);
+      setNationality(newNationality);
+      setShowProfileModal(false);
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Unable to save your profile.');
+    } finally {
+      setProfileSaving(false);
     }
-    
-    setShowProfileModal(false);
   };
 
   const getInitials = (name: string) => {
@@ -137,6 +94,7 @@ export default function TalentDashboard({ onNavigate, userScore, testCompleted, 
           </nav>
 
           <div className="flex items-center gap-4" id="dashboard-user-nav">
+            <button onClick={() => void signOutTalentAccount().then(() => onNavigate('register'))} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/10" title="Sign out">Sign out</button>
             <div className="text-right hidden sm:block">
               <span 
                 onClick={() => setShowProfileModal(true)}
@@ -513,14 +471,14 @@ export default function TalentDashboard({ onNavigate, userScore, testCompleted, 
             <form onSubmit={(e) => {
               e.preventDefault();
               const target = e.target as any;
-              handleSaveProfile(
+              void handleSaveProfile(
                 target.nameInput.value,
                 target.provinceInput.value,
                 target.ageInput.value,
                 target.raceInput.value,
                 target.nationalityInput.value
               );
-            }} className="space-y-4">
+            }} className="space-y-4">\n              {profileError && <p role="alert" className="text-xs text-red-300">{profileError}</p>}
               <div className="space-y-1">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Full Name</label>
                 <input 
@@ -606,7 +564,7 @@ export default function TalentDashboard({ onNavigate, userScore, testCompleted, 
                   Cancel
                 </button>
                 <button 
-                  type="submit"
+                  type="submit" disabled={profileSaving}
                   className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:brightness-110 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-md"
                 >
                   Save Profile Details
