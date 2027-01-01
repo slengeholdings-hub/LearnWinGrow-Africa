@@ -95,6 +95,7 @@ export async function completeTalentProfile(
   profile: ExtendedTalentProfile
 ): Promise<void> {
   await reload(user);
+  await user.getIdToken(true);
   if (!auth.currentUser?.emailVerified) {
     throw new Error('Please verify your email address before completing your profile.');
   }
