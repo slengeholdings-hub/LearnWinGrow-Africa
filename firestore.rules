@@ -39,7 +39,13 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['emailVerified'])
           || request.resource.data.emailVerified == request.auth.token.email_verified)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['profileCompleted'])
-          || request.resource.data.profileCompleted == true);
+          || request.resource.data.profileCompleted == true)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
+          || (request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio'])
+          || (request.resource.data.bio is string && request.resource.data.bio.size() <= 1000))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['skills'])
+          || (request.resource.data.skills is list && request.resource.data.skills.size() <= 5));
 
       allow delete: if false;
     }
