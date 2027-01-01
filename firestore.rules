@@ -1,20 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Legacy pre-registration rules are retained temporarily to avoid
+    // disrupting the existing registration flow and its four existing records.
+    // They must be replaced as part of the controlled legacy migration.
     match /pre_registrants/{document} {
-      // Anyone can submit a registration
       allow create: if true;
-      
-      // Anyone can get their own registration document if they know the ID
       allow get: if true;
-      
-      // Only allow listing if there is a strict limit of 5 or fewer, which prevents bulk scraping
       allow list: if request.query.limit <= 5;
-      
-      // Allow updates to existing registrations (e.g. tracking referrals)
       allow update: if true;
-      
-      // Strictly prevent anyone from deleting registration records
+      allow delete: if false;
+    }
+
+    // New authenticated talent profiles: each account can access only its own
+    // profile. Passwords and verification codes must never be stored here.
+    match /talent_profiles/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      allow create: if isOwner()
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'role', 'province', 'phone',
+          'emailVerified', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.role in ['seeker', 'partner'];
+
+      allow get: if isOwner();
+      allow list: if false;
+
+      allow update: if isOwner()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'province', 'phone', 'updatedAt'
+        ]);
+
       allow delete: if false;
     }
   }
