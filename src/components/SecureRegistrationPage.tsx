@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Mail, Lock, User, MapPin, Phone, ShieldCheck, CheckCircle2, Loader2 } from 'lucide-react';
 import { AppView } from '../types';
-import { createTalentAccount, signInTalentAccount, resendTalentVerification, refreshTalentVerification, completeTalentProfile, getTalentProfile } from '../lib/secureAuth';
+import { createTalentAccount, signInTalentAccount, resendTalentVerification, refreshTalentVerification, completeTalentProfile, getTalentProfile, requestTalentPasswordReset, signOutTalentAccount } from '../lib/secureAuth';
 import { auth } from '../lib/firebase';
 
 interface Props { onNavigate: (view: AppView) => void; }
@@ -89,6 +89,11 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
     });
   };
 
+  const resetPassword = () => void run(async () => {
+    await requestTalentPasswordReset(email);
+    setNotice('If an account exists for this email, Firebase will send a password reset message. Check your inbox.');
+  });
+
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -138,6 +143,7 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
           <div><label className={labelClass}>Email address</label><input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div>
           <div><label className={labelClass}>Password</label><input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></div>
           <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3.5 font-semibold disabled:opacity-60">{busy?<Loader2 className="animate-spin"/>:<Lock size={18}/>} Sign in</button>
+          <div className="text-center"><button type="button" onClick={resetPassword} disabled={busy || !email.trim()} className="text-sm text-indigo-300 hover:text-white disabled:opacity-50">Forgot your password?</button></div>
           <p className="text-center text-sm text-slate-400">New to LearnWinGrow Africa? <button type="button" onClick={()=>setMode('register')} className="font-semibold text-indigo-300">Create an account</button></p>
         </form>}
 
@@ -158,7 +164,7 @@ export default function SecureRegistrationPage({ onNavigate }: Props) {
           <button disabled={busy} className="w-full rounded-xl bg-indigo-500 px-5 py-3.5 font-semibold disabled:opacity-60">{busy?'Saving…':'Save talent profile'}</button>
         </form>}
 
-        {mode === 'success' && <div className="space-y-5 text-center"><CheckCircle2 className="mx-auto text-emerald-300" size={52}/><h2 className="text-xl font-bold">Your account is ready</h2><p className="text-slate-300">Your email has been verified and your profile is saved. You can now continue exploring the LearnWinGrow Africa platform.</p><button onClick={()=>onNavigate('landing')} className="w-full rounded-xl bg-indigo-500 px-5 py-3.5 font-semibold">Continue to platform</button></div>}
+        {mode === 'success' && <div className="space-y-5 text-center"><CheckCircle2 className="mx-auto text-emerald-300" size={52}/><h2 className="text-xl font-bold">Your account is ready</h2><p className="text-slate-300">Your email has been verified and your profile is saved. You can now continue exploring the LearnWinGrow Africa platform.</p><button onClick={()=>onNavigate(role === 'seeker' ? 'dashboard' : 'landing')} className="w-full rounded-xl bg-indigo-500 px-5 py-3.5 font-semibold">Continue to platform</button><button onClick={()=>void signOutTalentAccount().then(()=>{setMode('signin');setPassword('');})} className="w-full text-sm text-slate-400 hover:text-white">Sign out</button></div>}
       </section>
       <p className="mt-6 text-center text-xs text-slate-500">Secure account access powered by Firebase Authentication.</p>
     </div>
