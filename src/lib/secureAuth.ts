@@ -50,8 +50,9 @@ export async function createTalentAccount(
 export async function signInTalentAccount(email: string, password: string): Promise<User> {
   const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
   if (!credential.user.emailVerified) {
+    await sendEmailVerification(credential.user);
     await signOut(auth);
-    throw new Error('Please verify your email address before signing in. Use the verification link sent to your inbox.');
+    throw new Error('Your email is not verified yet. We have sent a fresh verification link. Please check your inbox and then sign in again.');
   }
   return credential.user;
 }
