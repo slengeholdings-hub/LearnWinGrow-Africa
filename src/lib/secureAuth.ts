@@ -1,6 +1,10 @@
 import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { getAuth } from 'firebase/auth';
+import { getApp } from 'firebase/app';
+import { db } from './firebase';
+
+const auth = getAuth(getApp());
 
 export interface TalentAccountProfile {
   name: string;
