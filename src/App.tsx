@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Layers, Compass, User, GraduationCap, Building2, ShieldCheck, BookOpen, Sparkles, Lock } from 'lucide-react';
 import { AppView } from './types';
@@ -11,6 +11,9 @@ import CareersBlog from './components/CareersBlog';
 import ComingSoonSplash from './components/ComingSoonSplash';
 import SecureRegistrationPage from './components/SecureRegistrationPage';
 import LwgCorporatePage from './components/LwgCorporatePage';
+import { getIdTokenResult } from 'firebase/auth';
+import { auth } from './lib/firebase';
+import { observeTalentAuth, getTalentProfile } from './lib/secureAuth';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>(() => {
@@ -30,22 +33,35 @@ export default function App() {
     return 'splash';
   });
   
-  // Developer Mode to access building backend (only enabled via secret ?dev=slengeholdings URL query)
-  const [isDeveloper, setIsDeveloper] = useState<boolean>(() => {
-    const params = new URLSearchParams(window.location.search);
-    const devParam = params.get('dev');
-    if (devParam === 'slengeholdings') {
-      localStorage.setItem('is_developer', 'true');
-      return true;
-    }
-    return localStorage.getItem('is_developer') === 'true';
-  });
+  // Privileged access is derived only from Firebase-issued custom claims.
+  const [isDeveloper, setIsDeveloper] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [talentProfile, setTalentProfile] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = observeTalentAuth(async (user) => {
+      setIsAdmin(false);
+      setIsDeveloper(false);
+      setTalentProfile(null);
+      if (!user || !user.emailVerified) { setAuthReady(true); return; }
+      try {
+        const token = await getIdTokenResult(user, true);
+        const adminClaim = token.claims.admin === true;
+        setIsAdmin(adminClaim);
+        setIsDeveloper(adminClaim);
+        setTalentProfile(await getTalentProfile(user));
+      } catch (error) {
+        console.error('Unable to load authenticated account permissions/profile:', error);
+      } finally { setAuthReady(true); }
+    });
+    return unsubscribe;
+  }, []);
 
   const handleUnlockDeveloper = (status: boolean) => {
-    setIsDeveloper(status);
-    localStorage.setItem('is_developer', status ? 'true' : 'false');
+    // This only controls visibility of the local navigation panel; it grants no permissions.
+    setIsDeveloper(status && isAdmin);
   };
-
   // Dynamic user test taking state
   const [testCompleted, setTestCompleted] = useState<boolean>(false);
   const [userScore, setUserScore] = useState<number>(75);
@@ -78,9 +94,12 @@ export default function App() {
       case 'landing':
         return <LandingPage onNavigate={handleNavigate} />;
       case 'dashboard':
+        if (!authReady) return <div className="min-h-screen flex items-center justify-center text-slate-300">Checking your account…</div>;
+        if (!auth.currentUser || !auth.currentUser.emailVerified || !talentProfile || talentProfile.role !== 'seeker') return <SecureRegistrationPage onNavigate={handleNavigate} />;
         return (
           <TalentDashboard 
-            onNavigate={handleNavigate} 
+            onNavigate={handleNavigate}
+            profile={talentProfile}
             userScore={userScore}
             testCompleted={testCompleted}
             subScores={subScores}
@@ -98,6 +117,8 @@ export default function App() {
       case 'blog':
         return <CareersBlog onNavigate={handleNavigate} isDeveloper={isDeveloper} />;
       case 'admin':
+        if (!authReady) return <div className="min-h-screen flex items-center justify-center text-slate-300">Checking administrator permissions…</div>;
+        if (!auth.currentUser || !isAdmin) return <div className="min-h-screen flex items-center justify-center px-6 text-center"><div className="max-w-lg rounded-3xl border border-white/10 bg-white/5 p-8"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-indigo-300"/><h1 className="text-2xl font-bold text-white">Restricted administration area</h1><p className="mt-3 text-slate-400">This area is available only to authorised administrators. Sign in with an administrator account or contact platform support.</p><button onClick={() => handleNavigate('register')} className="mt-6 rounded-xl bg-indigo-500 px-5 py-3 font-semibold text-white">Go to account sign-in</button></div></div>;
         return <AdminPortal onNavigate={handleNavigate} />;
       default:
         return <ComingSoonSplash onEnterApp={() => handleNavigate('register')} onNavigateToView={handleNavigate} />;
