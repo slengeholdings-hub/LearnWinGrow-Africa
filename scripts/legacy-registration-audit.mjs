@@ -7,7 +7,8 @@ const DATABASE_ID = 'ai-studio-learnwingrowafri-bae74cec-df87-4216-849a-2c5d25cd
 const COLLECTION = 'pre_registrants';
 
 initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID });
-const db = getFirestore(undefined, DATABASE_ID);
+// Named-database access is used intentionally; never fall back to (default).
+const db = getFirestore(DATABASE_ID);
 const auth = getAuth();
 
 const snapshot = await db.collection(COLLECTION).get();
@@ -38,9 +39,10 @@ for (const record of docs) {
   if (typeof record.name !== 'string' || !record.name.trim()) missingName++;
   if (!['seeker', 'partner'].includes(record.role)) missingRole++;
 
-  if (['password', 'verificationCode', 'otp', 'oneTimePassword'].some((key) =>
-    Object.prototype.hasOwnProperty.call(record, key)
-  )) sensitiveCredentialFields++;
+  const sensitiveKeyPattern = /(password|passcode|otp|one.?time|verification.?code|verify.?code|credential|secret|token)/i;
+  if (Object.keys(record).some((key) => sensitiveKeyPattern.test(key))) {
+    sensitiveCredentialFields++;
+  }
 
   if (record.verified === true) verifiedLegacyFlag++;
   else if (record.verified === false) unverifiedLegacyFlag++;
